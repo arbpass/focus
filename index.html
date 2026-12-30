@@ -66,6 +66,15 @@ section{display:none;background:var(--card);border:1px solid var(--line);border-
 <div class="row" style="justify-content:center"><input id="mA" type="number" inputmode="numeric" placeholder="answer" disabled><button id="mSkip">Skip</button></div>
 <div class="msg" id="mM"></div>
 </section>
+
+<section data-name="Speed maths">
+<h2>Speed maths for banking exams</h2><p>Answer as many as you can before time runs out. Press Enter after each answer.</p>
+<div class="row">Type <select id="qType"><option value="mix">Mixed</option><option value="simp">Simplification</option><option value="pct">Percentage</option><option value="frac">Fraction of a number</option><option value="sq">Squares and cubes</option><option value="ser">Number series</option></select>
+Time <select id="qDur"><option value="60">1 min</option><option value="180">3 min</option><option value="300" selected>5 min</option><option value="600">10 min</option></select><button class="go" id="qGo">Start</button><button id="qP">Pause</button></div>
+<div class="big" id="qT">05:00</div><div class="big" id="qQ">Press Start</div>
+<div class="row" style="justify-content:center"><input id="qA" type="number" inputmode="numeric" placeholder="answer" disabled><button id="qSkip">Skip</button></div>
+<div class="msg" id="qM"></div>
+</section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -169,5 +178,28 @@ $('mA').onkeydown=e=>{
 };
 $('mSkip').onclick=()=>{if(!mTm.on)return;total++;say('mM',a+' × '+b+' = '+a*b+'. Score '+score+'/'+total,false);ask()};
 pauses.push(mPause);
+
+/* Speed maths */
+let qAns,qText,qOk=0,qN=0,qLive=false;
+const r=(x,y)=>x+Math.floor(Math.random()*(y-x+1));
+const makers={
+  simp(){const x=r(12,35),y=r(3,15),d=r(3,12),k=r(5,30),z=r(10,99);return[x+' × '+y+' + '+d*k+' ÷ '+d+' − '+z,x*y+k-z]},
+  pct(){const p=r(1,19)*5,n=r(4,60)*20;return[p+'% of '+n,p*n/100]},
+  frac(){const d=r(3,12),k=r(1,d-1),n=r(8,60);return[k+'/'+d+' of '+d*n,k*n]},
+  sq(){if(Math.random()<.7){const x=r(11,50);return[x+'²',x*x]}const x=r(4,20);return[x+'³',x*x*x]},
+  ser(){let v=r(2,40),g=r(2,12);const e=r(1,6),a=[];for(let i=0;i<5;i++){a.push(v);v+=g;g+=e}return[a.join(', ')+', ?',v]}
+};
+function qAsk(){const t=$('qType').value,k=Object.keys(makers);[qText,qAns]=makers[t==='mix'?k[r(0,k.length-1)]:t]();$('qQ').textContent=qText;$('qA').value='';$('qA').focus()}
+const qTm=timer('qT',()=>{qLive=false;$('qA').disabled=true;$('qQ').textContent='Time is up';say('qM','Score '+qOk+' of '+qN+(qN?' ('+Math.round(qOk*100/qN)+'% accuracy)':''),true)});
+function qReset(){qLive=false;qTm.set(+$('qDur').value);$('qA').disabled=true;$('qQ').textContent='Press Start';$('qP').textContent='Pause';say('qM','')}
+$('qDur').onchange=$('qType').onchange=qReset;
+$('qGo').onclick=()=>{qReset();qLive=true;qOk=qN=0;$('qA').disabled=false;qAsk();qTm.run()};
+function qPause(){if(!qLive||!qTm.on)return;qTm.stop();$('qA').disabled=true;$('qQ').textContent='Paused';$('qP').textContent='Resume'}
+$('qP').onclick=()=>{if(!qLive)return;if(qTm.on)qPause();else{qTm.run();$('qA').disabled=false;$('qQ').textContent=qText;$('qP').textContent='Pause';$('qA').focus()}};
+function qNext(ok){qN++;if(ok)qOk++;say('qM',(ok?'Correct. ':'Answer was '+qAns+'. ')+'Score '+qOk+'/'+qN,ok);qAsk()}
+$('qA').onkeydown=e=>{if(e.key==='Enter'&&qLive&&$('qA').value!=='')qNext(+$('qA').value===qAns)};
+$('qSkip').onclick=()=>{if(qLive&&qTm.on)qNext(false)};
+qReset();
+pauses.push(qPause);
 open(0);
 </script></body></html>
